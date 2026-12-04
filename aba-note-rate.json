@@ -2,11 +2,13 @@
   "latest": {
     "source": "ABA public exchange board",
     "basis": "Note Rates",
-    "buy": 4060,
-    "sell": 4088,
-    "boardDate": "04 Dec 2026 05:00 PM",
-    "publishedAt": "2026-12-04T17:00:00+07:00",
-    "checkedAt": "2026-12-04T14:09:26+00:00"
+    "buy": 4060.0,
+    "sell": 4088.0,
+    "boardDate": "04 Dec 2026 05:01 PM (manual ABA)",
+    "publishedAt": "2026-12-04T17:01:00+07:00",
+    "checkedAt": "2026-12-04T17:01:00+07:00",
+    "provenance": "manual ABA Mobile reference",
+    "enteredAt": "2026-12-04T14:32:59+00:00"
   },
   "history": [
     {
@@ -17,6 +19,17 @@
       "boardDate": "04 Dec 2026 05:00 PM",
       "publishedAt": "2026-12-04T17:00:00+07:00",
       "checkedAt": "2026-12-04T14:09:26+00:00"
+    },
+    {
+      "source": "ABA public exchange board",
+      "basis": "Note Rates",
+      "buy": 4060.0,
+      "sell": 4088.0,
+      "boardDate": "04 Dec 2026 05:01 PM (manual ABA)",
+      "publishedAt": "2026-12-04T17:01:00+07:00",
+      "checkedAt": "2026-12-04T17:01:00+07:00",
+      "provenance": "manual ABA Mobile reference",
+      "enteredAt": "2026-12-04T14:32:59+00:00"
     }
   ]
 }
