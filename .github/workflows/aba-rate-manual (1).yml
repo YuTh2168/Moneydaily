@@ -1,0 +1,73 @@
+name: ABA Note Rates
+on:
+  workflow_dispatch:
+    inputs:
+      buy:
+        description: 'USD to KHR (ABA buys USD), e.g. 4060'
+        required: true
+        type: string
+      sell:
+        description: 'KHR to USD (ABA sells USD), e.g. 4088'
+        required: true
+        type: string
+      published:
+        description: 'ABA update date/time in Cambodia: YYYY-MM-DD HH:MM (24h)'
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: aba-rate
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Save manually verified ABA reference rates
+        env:
+          ABA_BUY: ${{ inputs.buy }}
+          ABA_SELL: ${{ inputs.sell }}
+          ABA_PUBLISHED: ${{ inputs.published }}
+        run: |
+          python3 - <<'PY'
+          import json, os, math
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          kh = timezone(timedelta(hours=7))
+          now = datetime.now(timezone.utc)
+          buy, sell = (float(os.environ[k].strip().replace(',', '')) for k in ('ABA_BUY','ABA_SELL'))
+          if not (math.isfinite(buy) and math.isfinite(sell) and 3000 <= buy <= sell <= 6000):
+              raise ValueError('Invalid buy/sell rates')
+          published = datetime.strptime(os.environ['ABA_PUBLISHED'].strip(), '%Y-%m-%d %H:%M').replace(tzinfo=kh)
+          if published > now:
+              raise ValueError('ABA publication date cannot be in the future')
+          path = Path('aba-note-rate.json')
+          old = json.loads(path.read_text()) if path.exists() else {}
+          prev = old.get('latest') or {}
+          def dt(s): return datetime.fromisoformat(s)
+          if prev and dt(prev['publishedAt']) > published:
+              raise ValueError('Older ABA rates; existing snapshot retained')
+          # Keep the schema expected by MoneyDaily 3.0.1. Label the manual source visibly.
+          # Do not refresh checkedAt to now: a manually entered old rate must not appear fresh.
+          b = dict(source='ABA public exchange board', basis='Note Rates', buy=buy, sell=sell,
+                   boardDate=published.strftime('%d %b %Y %I:%M %p')+' (manual ABA)',
+                   publishedAt=published.isoformat(), checkedAt=published.isoformat(),
+                   provenance='manual ABA Mobile reference', enteredAt=now.isoformat(timespec='seconds'))
+          items = {(x['publishedAt'], x['buy'], x['sell']):x for x in [*old.get('history', []), b] if x.get('basis')=='Note Rates'}
+          history = sorted(items.values(), key=lambda x:(dt(x['publishedAt']),dt(x['checkedAt'])))[-3000:]
+          path.write_text(json.dumps(dict(latest=b,history=history),ensure_ascii=False,indent=2)+'\n')
+          print('Manually entered ABA rates:',buy,sell,b['boardDate'])
+          PY
+      - name: Publish public rates only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add aba-note-rate.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Update manually verified ABA reference rates'
+          git pull --rebase origin main
+          git push origin HEAD:main
